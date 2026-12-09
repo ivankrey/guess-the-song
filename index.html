@@ -366,6 +366,11 @@ function addGameToHistory(gameData) {
 
 // ═══════ STATE ═══════
 let settings = loadSettings();
+if (settings.language !== 'ru' && settings.language !== 'en') {
+  const deviceLanguage = (navigator.language || '').toLowerCase().split('-')[0];
+  settings.language = deviceLanguage === 'ru' ? 'ru' : 'en';
+  try { saveSettings(settings); } catch {}
+}
 applyTheme(settings.theme);
 
 function tr(ru, en) {
@@ -379,10 +384,8 @@ function gameTitle() {
 function applyLanguage() {
   document.documentElement.lang = tr('ru', 'en');
   document.title = gameTitle();
-  if (settings.language === 'ru' || settings.language === 'en') {
-    $('.splash-title').textContent = gameTitle();
-    $('.splash-sub').textContent = tr('Музыкальная игра для компании', 'A music party game');
-  }
+  $('.splash-title').textContent = gameTitle();
+  $('.splash-sub').textContent = tr('Музыкальная игра для компании', 'A music party game');
 }
 
 function chooseLanguage(language) {
@@ -1197,24 +1200,8 @@ function pauseSvg(s) { return `<svg width="${s}" height="${s}" viewBox="0 0 24 2
 // Снимок партии делаем ПОСЛЕ отрисовки: renderResults проставляет флаги
 // (история записана / аналитика отправлена), и они должны попасть в сохранение.
 function render() {
-  if (settings.language !== 'ru' && settings.language !== 'en') {
-    renderLanguageChoice($('#app'));
-    return;
-  }
   renderScreen();
   saveGameState();
-}
-
-function renderLanguageChoice(app) {
-  app.innerHTML = `
-    <section class="panel fade-in" aria-labelledby="language-heading">
-      <h1 id="language-heading" style="font-size:23px;margin-bottom:16px"><span lang="ru">Выберите язык</span> / <span lang="en">Choose a language</span></h1>
-      <button class="btn btn-primary" type="button" lang="ru" data-language="ru">Русский</button>
-      <button class="btn btn-primary" type="button" lang="en" data-language="en" style="margin-top:10px">English</button>
-    </section>`;
-  $$('[data-language]', app).forEach(button => {
-    button.onclick = () => chooseLanguage(button.dataset.language);
-  });
 }
 
 function renderScreen() {
@@ -2155,7 +2142,7 @@ function renderSettings(app) {
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `${gameTitle()} v1.3.32<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+  ver.innerHTML = `${gameTitle()} v1.3.33<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
     <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
     <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
   $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
