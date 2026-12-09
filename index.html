@@ -38,7 +38,7 @@
   #splash.hide { opacity: 0; pointer-events: none; }
   .splash-icon { width: 90px; height: 90px; border-radius: 22px; background: linear-gradient(135deg, #f59e0b, #ea580c); display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 40px rgba(245,158,11,0.4); animation: splashPulse 1.2s ease-in-out infinite; }
   @keyframes splashPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  .splash-title { font-size: 28px; font-weight: 900; color: #fff; margin-top: 20px; }
+  .splash-title { font-size: 28px; font-weight: 900; color: #fff; margin: 20px 16px 0; text-align: center; }
   .splash-sub { color: #6b6490; font-size: 14px; margin-top: 6px; }
   .splash-dots { display: flex; gap: 8px; margin-top: 32px; }
   .splash-dots span { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; animation: dotBounce 1.2s ease-in-out infinite; }
@@ -196,8 +196,8 @@
   <div class="splash-icon">
     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
   </div>
-  <div class="splash-title">Угадай песню</div>
-  <div class="splash-sub">Музыкальная игра для компании</div>
+  <div class="splash-title">Угадай песню (<span lang="en">Guess the Song</span>)</div>
+  <div class="splash-sub"></div>
   <div class="splash-dots"><span></span><span></span><span></span></div>
 </div>
 
@@ -280,18 +280,18 @@ function openFeedback() {
   overlay.innerHTML = `
     <div style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:18px;padding:22px;max-width:400px;width:100%">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <h3 style="font-size:18px;font-weight:900;color:var(--c-text-h)">Сообщить о проблеме</h3>
+        <h3 style="font-size:18px;font-weight:900;color:var(--c-text-h)">${tr('Сообщить о проблеме', 'Report a problem')}</h3>
         <button id="fbClose" style="background:none;border:none;cursor:pointer;padding:4px;line-height:0">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-muted)" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <label class="lbl">Ваш email (обязательно - чтобы мы могли ответить)</label>
+      <label class="lbl">${tr('Ваш email (обязательно - чтобы мы могли ответить)', 'Your email address (required so we can reply)')}</label>
       <input type="email" inputmode="email" autocomplete="email" id="fbEmail" placeholder="you@example.com" style="margin-bottom:14px">
-      <label class="lbl">Опишите проблему</label>
-      <textarea id="fbMsg" placeholder="Что случилось?" style="width:100%;min-height:110px;background:#151225;border:1px solid #3b3558;border-radius:10px;padding:12px 14px;color:#e2e0ea;font-size:14px;outline:none;resize:vertical;font-family:inherit"></textarea>
-      <p style="margin-top:10px;font-size:12px;color:var(--c-muted)">Почта и текст обращения сохраняются для ответа и пересылаются разработчику через Telegram. Подробнее в <a href="./privacy.html" style="color:inherit">политике конфиденциальности</a>.</p>
+      <label class="lbl">${tr('Опишите проблему', 'Describe the problem')}</label>
+      <textarea id="fbMsg" placeholder="${tr('Что случилось?', 'What happened?')}" style="width:100%;min-height:110px;background:#151225;border:1px solid #3b3558;border-radius:10px;padding:12px 14px;color:#e2e0ea;font-size:14px;outline:none;resize:vertical;font-family:inherit"></textarea>
+      <p style="margin-top:10px;font-size:12px;color:var(--c-muted)">${tr('Почта и текст обращения сохраняются для ответа и пересылаются разработчику через Telegram. Подробнее в <a href="./privacy.html" style="color:inherit">политике конфиденциальности</a>.', 'Your email address and message are stored so we can reply and are forwarded to the developer via Telegram. See the <a href="./privacy-en.html" style="color:inherit">privacy policy</a>.')}</p>
       <div id="fbStatus" style="font-size:13px;margin-top:10px;min-height:18px"></div>
-      <button class="btn btn-primary" id="fbSend" style="margin-top:8px">Отправить</button>
+      <button class="btn btn-primary" id="fbSend" style="margin-top:8px">${tr('Отправить', 'Send')}</button>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -309,10 +309,10 @@ function openFeedback() {
     const email = $('#fbEmail', overlay).value.trim();
     const message = $('#fbMsg', overlay).value.trim();
     const status = $('#fbStatus', overlay);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.style.color = '#ef4444'; status.textContent = 'Укажите email, чтобы мы могли ответить.'; $('#fbEmail', overlay).focus(); return; }
-    if (!message) { status.style.color = '#ef4444'; status.textContent = 'Напишите, что случилось.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.style.color = '#ef4444'; status.textContent = tr('Укажите email, чтобы мы могли ответить.', 'Enter an email address so we can reply.'); $('#fbEmail', overlay).focus(); return; }
+    if (!message) { status.style.color = '#ef4444'; status.textContent = tr('Напишите, что случилось.', 'Tell us what happened.'); return; }
     const btn = $('#fbSend', overlay);
-    btn.disabled = true; btn.textContent = 'Отправляем...';
+    btn.disabled = true; btn.textContent = tr('Отправляем...', 'Sending…');
     status.textContent = '';
     try {
       const r = await fetch(GTS_FEEDBACK_URL, {
@@ -323,24 +323,24 @@ function openFeedback() {
       if (r.ok) {
         overlay.querySelector('div').innerHTML = `<div style="text-align:center;padding:20px 0">
           <div style="font-size:44px;margin-bottom:10px">✅</div>
-          <div style="font-size:17px;font-weight:900;color:var(--c-text-h);margin-bottom:6px">Спасибо!</div>
-          <div style="color:var(--c-muted);font-size:13px">Сообщение отправлено. Мы ответим на указанную почту.</div>
-          <button class="btn btn-primary" id="fbOk" style="margin-top:18px">Закрыть</button>
+          <div style="font-size:17px;font-weight:900;color:var(--c-text-h);margin-bottom:6px">${tr('Спасибо!', 'Thank you!')}</div>
+          <div style="color:var(--c-muted);font-size:13px">${tr('Сообщение отправлено. Мы ответим на указанную почту.', 'Message sent. We will reply to your email address.')}</div>
+          <button class="btn btn-primary" id="fbOk" style="margin-top:18px">${tr('Закрыть', 'Close')}</button>
         </div>`;
         $('#fbOk', overlay).onclick = close;
       } else {
-        status.style.color = '#ef4444'; status.textContent = 'Не удалось отправить. Попробуйте позже.';
-        btn.disabled = false; btn.textContent = 'Отправить';
+        status.style.color = '#ef4444'; status.textContent = tr('Не удалось отправить. Попробуйте позже.', 'Could not send your message. Please try again later.');
+        btn.disabled = false; btn.textContent = tr('Отправить', 'Send');
       }
     } catch {
-      status.style.color = '#ef4444'; status.textContent = 'Нет связи. Проверьте интернет.';
-      btn.disabled = false; btn.textContent = 'Отправить';
+      status.style.color = '#ef4444'; status.textContent = tr('Нет связи. Проверьте интернет.', 'No connection. Check your internet connection.');
+      btn.disabled = false; btn.textContent = tr('Отправить', 'Send');
     }
   };
 }
 
 // ═══════ SETTINGS (localStorage) ═══════
-const defaultSettings = { songsPerPlayer: 2, theme: 'dark', previewDuration: 30, playbackSpeed: 1, guessSongName: true, playOnce: false };
+const defaultSettings = { songsPerPlayer: 2, theme: 'dark', previewDuration: 30, playbackSpeed: 1, guessSongName: true, playOnce: false, language: null };
 function loadSettings() {
   try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem('gts_settings')) }; } catch { return { ...defaultSettings }; }
 }
@@ -367,6 +367,32 @@ function addGameToHistory(gameData) {
 // ═══════ STATE ═══════
 let settings = loadSettings();
 applyTheme(settings.theme);
+
+function tr(ru, en) {
+  return settings.language === 'en' ? en : ru;
+}
+
+function gameTitle() {
+  return tr('Угадай песню', 'Guess the Song');
+}
+
+function applyLanguage() {
+  document.documentElement.lang = tr('ru', 'en');
+  document.title = gameTitle();
+  if (settings.language === 'ru' || settings.language === 'en') {
+    $('.splash-title').textContent = gameTitle();
+    $('.splash-sub').textContent = tr('Музыкальная игра для компании', 'A music party game');
+  }
+}
+
+function chooseLanguage(language) {
+  settings.language = language;
+  saveSettings(settings);
+  applyLanguage();
+  render();
+}
+
+applyLanguage();
 
 let state = {
   phase: "setup",
@@ -1156,7 +1182,7 @@ function createPlayer(src, opts = {}) {
   if (playOnce) {
     lockHint = document.createElement('p');
     lockHint.style.cssText = 'color:var(--c-muted);font-size:11px;font-weight:700;margin-top:8px;display:none;text-align:center';
-    lockHint.textContent = '🔒 Песня уже прослушана';
+    lockHint.textContent = tr('🔒 Песня уже прослушана', '🔒 This song has already played');
     div.appendChild(lockHint);
   }
 
@@ -1171,8 +1197,24 @@ function pauseSvg(s) { return `<svg width="${s}" height="${s}" viewBox="0 0 24 2
 // Снимок партии делаем ПОСЛЕ отрисовки: renderResults проставляет флаги
 // (история записана / аналитика отправлена), и они должны попасть в сохранение.
 function render() {
+  if (settings.language !== 'ru' && settings.language !== 'en') {
+    renderLanguageChoice($('#app'));
+    return;
+  }
   renderScreen();
   saveGameState();
+}
+
+function renderLanguageChoice(app) {
+  app.innerHTML = `
+    <section class="panel fade-in" aria-labelledby="language-heading">
+      <h1 id="language-heading" style="font-size:23px;margin-bottom:16px"><span lang="ru">Выберите язык</span> / <span lang="en">Choose a language</span></h1>
+      <button class="btn btn-primary" type="button" lang="ru" data-language="ru">Русский</button>
+      <button class="btn btn-primary" type="button" lang="en" data-language="en" style="margin-top:10px">English</button>
+    </section>`;
+  $$('[data-language]', app).forEach(button => {
+    button.onclick = () => chooseLanguage(button.dataset.language);
+  });
 }
 
 function renderScreen() {
@@ -1195,7 +1237,7 @@ function renderScreen() {
   if (state.phase === 'results') {
     try { renderResults(app); }
     catch (e) {
-      app.innerHTML = `<div class="panel" style="color:#ef4444"><b>Ошибка отображения результатов:</b><br><br>${(e && e.message) || e}<br><br><pre style="white-space:pre-wrap;font-size:11px;color:var(--c-muted)">${(e && e.stack) || ''}</pre></div><button class="btn btn-primary" id="resetBtn" style="margin-top:12px">Начать заново</button>`;
+      app.innerHTML = `<div class="panel" style="color:#ef4444"><b>${tr('Ошибка отображения результатов:', 'Could not display results:')}</b><br><br>${(e && e.message) || e}<br><br><pre style="white-space:pre-wrap;font-size:11px;color:var(--c-muted)">${(e && e.stack) || ''}</pre></div><button class="btn btn-primary" id="resetBtn" style="margin-top:12px">${tr('Начать заново', 'Start over')}</button>`;
       $('#resetBtn').onclick = () => {
         cleanupPersistentPlayer();
         state = { phase: 'setup', tab: 'game', players: {}, currentName: '', slots: [], shuffled: [], idx: 0, guesses: {}, roundPhase: 'voting', currentVoterIdx: 0 };
@@ -1218,9 +1260,9 @@ function renderNav(app) {
   const nav = document.createElement('div');
   nav.className = 'bottom-nav';
   const tabs = [
-    { id: 'game', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', label: 'Игра' },
-    { id: 'history', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>', label: 'История' },
-    { id: 'settings', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>', label: 'Настройки' },
+    { id: 'game', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', label: tr('Игра', 'Game') },
+    { id: 'history', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>', label: tr('История', 'History') },
+    { id: 'settings', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>', label: tr('Настройки', 'Settings') },
   ];
   const hist = loadHistory();
   tabs.forEach(t => {
@@ -1245,37 +1287,37 @@ function renderSetup(app) {
       <div style="display:inline-flex;width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#ea580c);align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 8px 24px rgba(245,158,11,0.3)">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
       </div>
-      <h1 style="font-size:28px;font-weight:900;color:var(--c-text-h);margin:8px 0 4px">Угадай песню</h1>
-      <p style="color:var(--c-muted);font-size:13px">Игра для компании от 3 человек</p>
+      <h1 style="font-size:28px;font-weight:900;color:var(--c-text-h);margin:8px 0 4px">${gameTitle()}</h1>
+      <p style="color:var(--c-muted);font-size:13px">${tr('Игра для компании от 3 человек', 'A party game for 3 or more players')}</p>
     </div>
 
     <div style="margin-bottom:20px">
-      <label class="lbl">Имя участника</label>
-      <input type="text" id="nameInput" placeholder="Как вас зовут?" value="${state.currentName}">
-      <p style="margin-top:8px;font-size:12px;color:var(--c-muted)">Можно указать ник. Он останется на устройстве. Выбранные треки и события игры отправляются для статистики. <a href="./privacy.html" style="color:inherit">Политика конфиденциальности</a>.</p>
+      <label class="lbl">${tr('Имя участника', 'Player name')}</label>
+      <input type="text" id="nameInput" placeholder="${tr('Как вас зовут?', 'What is your name?')}" value="${state.currentName}">
+      <p style="margin-top:8px;font-size:12px;color:var(--c-muted)">${tr('Можно указать ник. Он останется на устройстве. Выбранные треки и события игры отправляются для статистики. <a href="./privacy.html" style="color:inherit">Политика конфиденциальности</a>.', 'You can use a nickname. It stays on this device. Selected songs and game events are sent for analytics. <a href="./privacy-en.html" style="color:inherit">Privacy policy</a>.')}</p>
     </div>
 
     <div id="slotsArea" class="${state.currentName.trim() ? '' : 'hidden'}" style="margin-bottom:20px">
-      <label class="lbl">Песни для «<span id="nameLabel">${state.currentName.trim()}</span>» (${settings.songsPerPlayer} шт.)</label>
+      <label class="lbl">${tr(`Песни для «<span id="nameLabel">${state.currentName.trim()}</span>» (${settings.songsPerPlayer} шт.)`, `Songs for <span id="nameLabel">${state.currentName.trim()}</span> (${settings.songsPerPlayer})`)}</label>
       <div id="slotsContainer"></div>
-      <button class="btn btn-orange" id="addPlayerBtn" disabled>Добавить песни</button>
+      <button class="btn btn-orange" id="addPlayerBtn" disabled>${tr('Добавить песни', 'Add songs')}</button>
       <p id="addPlayerHint" style="text-align:center;color:var(--c-muted3);font-size:12px;margin-top:8px;display:none"></p>
     </div>
 
     <div id="playersPanel" class="${names.length ? '' : 'hidden'}">
       <div class="panel">
         <div style="display:flex;justify-content:space-between;margin-bottom:12px">
-          <span class="lbl">Участники</span>
-          <span style="color:var(--c-muted);font-size:12px">Песен: ${total}</span>
+          <span class="lbl">${tr('Участники', 'Players')}</span>
+          <span style="color:var(--c-muted);font-size:12px">${tr(`Песен: ${total}`, `Songs: ${total}`)}</span>
         </div>
         <div id="playersList"></div>
       </div>
     </div>
 
     <button class="btn btn-primary" id="startBtn" ${names.length < 3 ? 'disabled' : ''}>
-      Начать игру
+      ${tr('Начать игру', 'Start game')}
     </button>
-    ${names.length > 0 && names.length < 3 ? '<p style="text-align:center;color:var(--c-muted3);font-size:12px;margin-top:8px">Нужно минимум 3 участника</p>' : ''}
+    ${names.length > 0 && names.length < 3 ? `<p style="text-align:center;color:var(--c-muted3);font-size:12px;margin-top:8px">${tr('Нужно минимум 3 участника', 'At least 3 players are needed')}</p>` : ''}
   `;
   app.appendChild(div);
 
@@ -1336,12 +1378,12 @@ function renderSetup(app) {
       const dotsTimer = setInterval(() => {
         dots = (dots + 1) % 4;
         const num = btn._curIdx || 0;
-        btn.textContent = `Готовим ${num}/${all.length}` + '.'.repeat(dots);
+        btn.textContent = tr(`Готовим ${num}/${all.length}`, `Preparing ${num}/${all.length}`) + '.'.repeat(dots);
       }, 400);
       // Последовательное обогащение
       for (let i = 0; i < all.length; i++) {
         btn._curIdx = i + 1;
-        btn.textContent = `Готовим ${i + 1}/${all.length}...`;
+        btn.textContent = tr(`Готовим ${i + 1}/${all.length}...`, `Preparing ${i + 1}/${all.length}…`);
         try { await enrichSongOptions(all[i]); } catch {}
       }
       clearInterval(dotsTimer);
@@ -1386,8 +1428,8 @@ function updateAddBtn() {
   const hint = $('#addPlayerHint');
   if (hint) {
     let msg = '';
-    if (dup) msg = `Участник «${n}» уже добавлен. Введите другое имя.`;
-    else if (hasName && !hasSong) msg = 'Сначала выберите хотя бы одну песню.';
+    if (dup) msg = tr(`Участник «${n}» уже добавлен. Введите другое имя.`, `Player “${n}” has already been added. Enter a different name.`);
+    else if (hasName && !hasSong) msg = tr('Сначала выберите хотя бы одну песню.', 'Choose at least one song first.');
     if (msg) { hint.textContent = msg; hint.style.display = 'block'; hint.style.color = dup ? '#ef4444' : 'var(--c-muted3)'; }
     else { hint.style.display = 'none'; }
   }
@@ -1418,17 +1460,17 @@ function renderSlots() {
     } else {
       const label = document.createElement('span');
       label.style.cssText = 'color:var(--c-muted4);font-size:12px;font-weight:700;display:block;margin-bottom:10px';
-      label.textContent = `Песня ${i+1} ${i === 0 ? '(обязательна)' : '(необязат.)'}`;
+      label.textContent = `${tr(`Песня ${i + 1}`, `Song ${i + 1}`)} ${i === 0 ? tr('(обязательна)', '(required)') : tr('(необязат.)', '(optional)')}`;
       slot.appendChild(label);
 
       const searchRow = document.createElement('div');
       searchRow.style.cssText = 'display:flex;gap:8px';
       const input = document.createElement('input');
-      input.type = 'text'; input.placeholder = 'Название или исполнитель...';
+      input.type = 'text'; input.placeholder = tr('Название или исполнитель...', 'Song title or artist…');
       input.style.cssText = 'flex:1';
       const btn = document.createElement('button');
       btn.style.cssText = 'background:#f59e0b;color:#000;border:none;border-radius:10px;padding:11px 16px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px';
-      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Найти`;
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> ${tr('Найти', 'Search')}`;
 
       const resultsDiv = document.createElement('div');
       resultsDiv.style.marginTop = '10px';
@@ -1436,14 +1478,14 @@ function renderSlots() {
       const doSearch = async () => {
         if (!input.value.trim()) return;
         btn.innerHTML = '...'; btn.disabled = true;
-        resultsDiv.innerHTML = '<p class="loading">Ищем на Deezer...</p>';
+        resultsDiv.innerHTML = `<p class="loading">${tr('Ищем на Deezer...', 'Searching Deezer…')}</p>`;
         const data = await deezerSearch(input.value.trim());
-        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Найти`;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> ${tr('Найти', 'Search')}`;
         btn.disabled = false;
         resultsDiv.innerHTML = '';
 
         if (!data || !data.length) {
-          resultsDiv.innerHTML = '<p style="color:#ef4444;font-size:12px">Не найдено. Попробуйте другой запрос.</p>';
+          resultsDiv.innerHTML = `<p style="color:#ef4444;font-size:12px">${tr('Не найдено. Попробуйте другой запрос.', 'No songs found. Try another search.')}</p>`;
           return;
         }
         data.forEach(t => {
@@ -1481,7 +1523,7 @@ function renderGameHeader(idx, total) {
         <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         </div>
-        <span style="font-size:18px;font-weight:900;color:var(--c-text-h)">Раунд ${idx + 1}</span>
+        <span style="font-size:18px;font-weight:900;color:var(--c-text-h)">${tr(`Раунд ${idx + 1}`, `Round ${idx + 1}`)}</span>
       </div>
       <div style="background:var(--c-surface);border-radius:20px;padding:6px 16px;font-weight:800;font-size:14px;color:var(--c-muted2)">${idx + 1} / ${total}</div>
     </div>
@@ -1502,7 +1544,7 @@ function renderGame(app) {
         <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         </div>
-        <span style="font-size:18px;font-weight:900;color:var(--c-text-h)">Раунд ${state.idx + 1}</span>
+        <span style="font-size:18px;font-weight:900;color:var(--c-text-h)">${tr(`Раунд ${state.idx + 1}`, `Round ${state.idx + 1}`)}</span>
       </div>
       <div style="background:var(--c-surface);border-radius:20px;padding:6px 16px;font-weight:800;font-size:14px;color:var(--c-muted2)">${state.idx + 1} / ${state.shuffled.length}</div>
     </div>
@@ -1511,18 +1553,18 @@ function renderGame(app) {
 
     <div id="playerArea" style="margin-bottom:24px"></div>
 
-    <p style="text-align:center;color:var(--c-muted);font-size:12px;margin:-16px 0 20px">Послушайте и угадайте — чья это песня?</p>
+    <p style="text-align:center;color:var(--c-muted);font-size:12px;margin:-16px 0 20px">${tr('Послушайте и угадайте — чья это песня?', 'Listen and guess who picked this song.')}</p>
 
     <div id="votingArea"></div>
 
     <button class="btn btn-primary" id="nextBtn" ${allVoted ? '' : 'disabled'} style="margin-top:24px">
-      ${state.idx < state.shuffled.length - 1 ? 'Дальше' : 'Результаты'}
+      ${state.idx < state.shuffled.length - 1 ? tr('Дальше', 'Next') : tr('Результаты', 'Results')}
     </button>
-    ${!allVoted ? '<p style="text-align:center;color:var(--c-muted3);font-size:12px;margin-top:8px">Ждём выбор от всех</p>' : ''}
+    ${!allVoted ? `<p style="text-align:center;color:var(--c-muted3);font-size:12px;margin-top:8px">${tr('Ждём выбор от всех', 'Waiting for everyone to answer')}</p>` : ''}
   `;
 
   const playerArea = $('#playerArea');
-  const player = createPlayer(cur.preview, { title: 'Чья это песня?', maxDuration: settings.previewDuration < 30 ? settings.previewDuration : 0, speed: settings.playbackSpeed !== 1 ? settings.playbackSpeed : 0, playOnce: settings.playOnce, trackId: cur.id });
+  const player = createPlayer(cur.preview, { title: tr('Чья это песня?', 'Who picked this song?'), maxDuration: settings.previewDuration < 30 ? settings.previewDuration : 0, speed: settings.playbackSpeed !== 1 ? settings.playbackSpeed : 0, playOnce: settings.playOnce, trackId: cur.id });
   playerArea.appendChild(player);
 
   const votingArea = $('#votingArea');
@@ -1538,7 +1580,7 @@ function renderGame(app) {
         <div class="ava ava-sm">${voter[0].toUpperCase()}</div>
         <span style="font-weight:800;font-size:14px;color:var(--c-text2)">${voter}</span>
       </div>
-      ${g ? '<span style="color:#10b981;font-size:12px;font-weight:700;background:rgba(16,185,129,0.12);padding:4px 12px;border-radius:8px">Голос принят ✓</span>' : ''}`;
+      ${g ? `<span style="color:#10b981;font-size:12px;font-weight:700;background:rgba(16,185,129,0.12);padding:4px 12px;border-radius:8px">${tr('Голос принят ✓', 'Answer recorded ✓')}</span>` : ''}`;
 
     panel.appendChild(header);
 
@@ -1555,7 +1597,7 @@ function renderGame(app) {
           btns.remove();
           const badge = document.createElement('span');
           badge.style.cssText = 'color:#10b981;font-size:12px;font-weight:700;background:rgba(16,185,129,0.12);padding:4px 12px;border-radius:8px';
-          badge.textContent = 'Голос принят ✓';
+          badge.textContent = tr('Голос принят ✓', 'Answer recorded ✓');
           header.appendChild(badge);
           // Enable next button if all voted
           if (names.every(n => state.guesses[`${state.idx}-${n}`])) {
@@ -1593,7 +1635,7 @@ function renderGameSequential(app, names, cur) {
   if (persistentPlayerRoundIdx !== state.idx) {
     cleanupPersistentPlayer();
     persistentPlayer = createPlayer(cur.preview, {
-      title: 'Послушай и угадай',
+      title: tr('Послушай и угадай', 'Listen and guess'),
       maxDuration: settings.previewDuration < 30 ? settings.previewDuration : 0,
       speed: settings.playbackSpeed !== 1 ? settings.playbackSpeed : 0,
       playOnce: settings.playOnce,
@@ -1621,11 +1663,11 @@ function renderGameSequential(app, names, cur) {
     body.innerHTML = `
       <div class="panel" style="text-align:center;padding:28px 20px">
         <div style="font-size:44px;margin-bottom:10px">✓</div>
-        <div style="font-size:20px;font-weight:900;color:var(--c-text-h);margin-bottom:4px">Ответ <span style="color:#f59e0b">${voter}</span> принят</div>
-        <div style="color:var(--c-muted);font-size:13px">Голосующий ${state.currentVoterIdx + 1} из ${names.length}</div>
+        <div style="font-size:20px;font-weight:900;color:var(--c-text-h);margin-bottom:4px">${tr(`Ответ <span style="color:#f59e0b">${voter}</span> принят`, `Answer recorded for <span style="color:#f59e0b">${voter}</span>`)}</div>
+        <div style="color:var(--c-muted);font-size:13px">${tr(`Голосующий ${state.currentVoterIdx + 1} из ${names.length}`, `Player ${state.currentVoterIdx + 1} of ${names.length}`)}</div>
       </div>
-      <button class="btn btn-primary" id="nextVoterBtn">${hasMore ? `Передать <span style="color:#ffd666">${nextVoter}</span>` : (isLastRound ? 'Результаты' : 'Следующий раунд')}</button>
-      <button class="btn" id="undoBtn" style="background:var(--c-surface);color:var(--c-text2);border:1px solid var(--c-border);margin-top:10px">Изменить ответ</button>
+      <button class="btn btn-primary" id="nextVoterBtn">${hasMore ? tr(`Передать <span style="color:#ffd666">${nextVoter}</span>`, `Pass to <span style="color:#ffd666">${nextVoter}</span>`) : (isLastRound ? tr('Результаты', 'Results') : tr('Следующий раунд', 'Next round'))}</button>
+      <button class="btn" id="undoBtn" style="background:var(--c-surface);color:var(--c-text2);border:1px solid var(--c-border);margin-top:10px">${tr('Изменить ответ', 'Change answer')}</button>
     `;
     $('#nextVoterBtn').onclick = () => {
       if (hasMore) {
@@ -1658,9 +1700,9 @@ function renderGameSequential(app, names, cur) {
     body.innerHTML = `
       <div class="panel" style="text-align:center">
         <div style="font-size:40px;margin-bottom:6px">✅</div>
-        <div style="font-weight:900;font-size:16px;color:var(--c-text-h)">Раунд завершён</div>
+        <div style="font-weight:900;font-size:16px;color:var(--c-text-h)">${tr('Раунд завершён', 'Round complete')}</div>
       </div>
-      <button class="btn btn-primary" id="nextRoundBtn">${state.idx < total - 1 ? 'Следующий раунд' : 'Результаты'}</button>
+      <button class="btn btn-primary" id="nextRoundBtn">${state.idx < total - 1 ? tr('Следующий раунд', 'Next round') : tr('Результаты', 'Results')}</button>
     `;
     $('#nextRoundBtn').onclick = () => {
       cleanupPersistentPlayer();
@@ -1698,21 +1740,21 @@ function renderGameSequential(app, names, cur) {
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
       <div class="ava">${voter[0].toUpperCase()}</div>
       <div style="min-width:0;flex:1">
-        <div style="font-size:11px;color:var(--c-muted);font-weight:800;letter-spacing:1px;text-transform:uppercase">Ходит</div>
+        <div style="font-size:11px;color:var(--c-muted);font-weight:800;letter-spacing:1px;text-transform:uppercase">${tr('Ходит', 'Current player')}</div>
         <div style="font-size:18px;font-weight:900;color:var(--c-text-h);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${voter}</div>
       </div>
       <div style="color:var(--c-muted);font-size:12px;font-weight:700;flex-shrink:0">${voterNum}/${voterTotal}</div>
     </div>
 
-    <label class="lbl">Чья это песня?</label>
+    <label class="lbl">${tr('Чья это песня?', 'Who picked this song?')}</label>
     <div id="authorBtns" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px"></div>
 
     <div id="songSection">
-      <label class="lbl">Что это за песня?</label>
+      <label class="lbl">${tr('Что это за песня?', 'What song is this?')}</label>
       <div id="songBtns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
     </div>
 
-    <button class="btn btn-primary" id="confirmBtn" disabled style="margin-top:18px">Подтвердить ответ</button>
+    <button class="btn btn-primary" id="confirmBtn" disabled style="margin-top:18px">${tr('Подтвердить ответ', 'Confirm answer')}</button>
   `;
 
   let selAuthor = null;
@@ -1822,8 +1864,8 @@ function renderResults(app) {
   let html = `
     <div style="text-align:center;margin-bottom:32px" class="fade-in">
       <div style="font-size:52px;margin-bottom:8px">🏆</div>
-      <h1 style="font-size:26px;font-weight:900;color:var(--c-text-h);margin:0 0 4px">Результаты</h1>
-      <p style="color:var(--c-muted);font-size:13px">Кто лучше знает музыкальные вкусы?</p>
+      <h1 style="font-size:26px;font-weight:900;color:var(--c-text-h);margin:0 0 4px">${tr('Результаты', 'Results')}</h1>
+      <p style="color:var(--c-muted);font-size:13px">${tr('Кто лучше знает музыкальные вкусы?', 'Who knows the group’s music tastes best?')}</p>
     </div>
 
     <div class="panel">
@@ -1839,10 +1881,10 @@ function renderResults(app) {
       }).join('')}
     </div>
 
-    <label class="lbl" style="margin-bottom:14px">Все песни</label>
+    <label class="lbl" style="margin-bottom:14px">${tr('Все песни', 'All songs')}</label>
     <div id="songsDetail"></div>
 
-    <button class="btn btn-primary" id="resetBtn" style="margin-top:8px">Начать заново</button>
+    <button class="btn btn-primary" id="resetBtn" style="margin-top:8px">${tr('Начать заново', 'Start over')}</button>
   `;
   app.innerHTML = html;
 
@@ -1856,7 +1898,7 @@ function renderResults(app) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span style="font-weight:800;font-size:14px;color:var(--c-text2)">${song.artist ? `${song.artist} — ${song.title}` : song.title}</span>
       </div>
-      <p style="color:#f59e0b;font-size:12px;margin:0 0 12px 19px;opacity:0.7">Добавил(а): <b>${song.author}</b></p>
+      <p style="color:#f59e0b;font-size:12px;margin:0 0 12px 19px;opacity:0.7">${tr('Добавил(а):', 'Picked by:')} <b>${song.author}</b></p>
       <div id="songPlayer${si}" style="margin-bottom:12px"></div>`;
 
     names.forEach(n => {
@@ -1867,19 +1909,19 @@ function renderResults(app) {
       const bothBad = !g.isCorrect && (hasSong ? !g.songCorrect : true);
       const cls = bothOk ? 'result-correct' : (bothBad ? 'result-wrong' : 'result-wrong');
       const authorMark = g.isCorrect
-        ? `<span style="color:#10b981;font-weight:800">автор ✓</span>`
-        : `<span style="color:#ef4444;font-weight:800">автор ✗</span>`;
+        ? `<span style="color:#10b981;font-weight:800">${tr('автор ✓', 'player ✓')}</span>`
+        : `<span style="color:#ef4444;font-weight:800">${tr('автор ✗', 'player ✗')}</span>`;
       const songMark = hasSong
         ? (g.songCorrect
-            ? `<span style="color:#10b981;font-weight:800">песня ✓</span>`
-            : `<span style="color:#ef4444;font-weight:800">песня ✗</span>`)
+            ? `<span style="color:#10b981;font-weight:800">${tr('песня ✓', 'song ✓')}</span>`
+            : `<span style="color:#ef4444;font-weight:800">${tr('песня ✗', 'song ✗')}</span>`)
         : '';
       inner += `<div class="${cls}" style="flex-direction:column;align-items:stretch;gap:4px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-weight:700;color:var(--c-dim)">${n}</span>
           <span style="display:flex;gap:10px;font-size:12px">${authorMark}${songMark}</span>
         </div>
-        <div style="font-size:11px;color:var(--c-muted);font-weight:600">Выбрал: ${g.guessed}${hasSong && g.guessedSong ? ` · ${g.guessedSong.artist} — ${g.guessedSong.title}` : ''}</div>
+        <div style="font-size:11px;color:var(--c-muted);font-weight:600">${tr('Выбрал:', 'Picked:')} ${g.guessed}${hasSong && g.guessedSong ? ` · ${g.guessedSong.artist} — ${g.guessedSong.title}` : ''}</div>
       </div>`;
     });
 
@@ -1908,14 +1950,14 @@ function renderHistory(app) {
     div.innerHTML = `
       <div class="history-empty">
         <div style="font-size:48px;margin-bottom:16px;opacity:0.5">📋</div>
-        <p style="font-weight:800;font-size:16px;color:var(--c-muted)">Пока нет сыгранных игр</p>
-        <p style="color:var(--c-muted3);font-size:13px;margin-top:6px">Сыграйте первую партию, и она появится здесь</p>
+        <p style="font-weight:800;font-size:16px;color:var(--c-muted)">${tr('Пока нет сыгранных игр', 'No games played yet')}</p>
+        <p style="color:var(--c-muted3);font-size:13px;margin-top:6px">${tr('Сыграйте первую партию, и она появится здесь', 'Play your first game to see it here')}</p>
       </div>`;
     app.appendChild(div);
     return;
   }
 
-  div.innerHTML = `<label class="lbl" style="margin-bottom:14px">Последние игры (${history.length})</label>`;
+  div.innerHTML = `<label class="lbl" style="margin-bottom:14px">${tr(`Последние игры (${history.length})`, `Recent games (${history.length})`)}</label>`;
 
   // Stats
   const totalGames = history.length;
@@ -1927,15 +1969,15 @@ function renderHistory(app) {
     const statsDiv = document.createElement('div');
     statsDiv.className = 'panel';
     statsDiv.innerHTML = `
-      <label class="lbl">Статистика</label>
+      <label class="lbl">${tr('Статистика', 'Statistics')}</label>
       <div style="display:flex;gap:12px;margin-top:8px">
         <div style="flex:1;background:var(--c-surface3);border-radius:12px;padding:14px;text-align:center">
           <div style="font-size:24px;font-weight:900;color:#f59e0b">${totalGames}</div>
-          <div style="font-size:11px;color:var(--c-muted);margin-top:2px">Игр сыграно</div>
+          <div style="font-size:11px;color:var(--c-muted);margin-top:2px">${tr('Игр сыграно', 'Games played')}</div>
         </div>
         <div style="flex:1;background:var(--c-surface3);border-radius:12px;padding:14px;text-align:center">
           <div style="font-size:16px;font-weight:900;color:#f59e0b">👑 ${topPlayer[0]}</div>
-          <div style="font-size:11px;color:var(--c-muted);margin-top:2px">Побед: ${topPlayer[1]}</div>
+          <div style="font-size:11px;color:var(--c-muted);margin-top:2px">${tr(`Побед: ${topPlayer[1]}`, `Wins: ${topPlayer[1]}`)}</div>
         </div>
       </div>`;
     div.appendChild(statsDiv);
@@ -1945,7 +1987,7 @@ function renderHistory(app) {
     const card = document.createElement('div');
     card.className = 'history-card';
     const d = new Date(game.date);
-    const dateStr = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const dateStr = d.toLocaleDateString(settings.language === 'en' ? 'en' : 'ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const scores = Object.entries(game.scores || {}).sort((a,b) => b[1] - a[1]).map(([n,s]) => `${n}: ${s}`).join(', ');
 
     card.innerHTML = `
@@ -1976,7 +2018,7 @@ function renderHistory(app) {
     const clearBtn = document.createElement('button');
     clearBtn.className = 'btn';
     clearBtn.style.cssText = 'background:var(--c-surface);color:#ef4444;border:1px solid var(--c-border);margin-top:12px;font-size:13px';
-    clearBtn.textContent = 'Очистить историю';
+    clearBtn.textContent = tr('Очистить историю', 'Clear history');
     clearBtn.onclick = () => { saveHistory([]); render(); };
     div.appendChild(clearBtn);
   }
@@ -1991,18 +2033,31 @@ function renderSettings(app) {
 
   div.innerHTML = `
     <div style="text-align:center;margin-bottom:24px">
-      <h2 style="font-size:22px;font-weight:900;color:var(--c-text-h)">Настройки</h2>
-      <p style="color:var(--c-muted);font-size:13px;margin-top:4px">Параметры игры</p>
+      <h2 style="font-size:22px;font-weight:900;color:var(--c-text-h)">${tr('Настройки', 'Settings')}</h2>
+      <p style="color:var(--c-muted);font-size:13px;margin-top:4px">${tr('Параметры игры', 'Game preferences')}</p>
     </div>
   `;
 
-  // Guess song name toggle — в самом верху
+  const languageRow = document.createElement('div');
+  languageRow.className = 'setting-row';
+  languageRow.innerHTML = `
+    <label class="setting-label" for="languageSelect">${tr('Язык', 'Language')}</label>
+    <select id="languageSelect" style="background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);border-radius:8px;padding:8px;font:inherit">
+      <option value="ru" lang="ru">Русский</option>
+      <option value="en" lang="en">English</option>
+    </select>`;
+  const languageSelect = $('#languageSelect', languageRow);
+  languageSelect.value = settings.language;
+  languageSelect.onchange = () => chooseLanguage(languageSelect.value);
+  div.appendChild(languageRow);
+
+  // Guess song name toggle
   const guessSongRow = document.createElement('div');
   guessSongRow.className = 'setting-row';
   guessSongRow.innerHTML = `
     <div style="min-width:0;flex:1;padding-right:12px">
-      <div class="setting-label">Угадывать исполнителя и название песни</div>
-      <div class="setting-desc">Плюс 1 балл за угаданную песню</div>
+      <div class="setting-label">${tr('Угадывать исполнителя и название песни', 'Guess the artist and song title')}</div>
+      <div class="setting-desc">${tr('Плюс 1 балл за угаданную песню', 'Earn 1 extra point for guessing the song')}</div>
     </div>
     <label class="toggle">
       <input type="checkbox" id="guessSongToggle" ${settings.guessSongName ? 'checked' : ''}>
@@ -2016,8 +2071,8 @@ function renderSettings(app) {
   playOnceRow.className = 'setting-row';
   playOnceRow.innerHTML = `
     <div style="min-width:0;flex:1;padding-right:12px">
-      <div class="setting-label">Прослушать только один раз</div>
-      <div class="setting-desc">В каждом раунде песню можно включить лишь раз</div>
+      <div class="setting-label">${tr('Прослушать только один раз', 'Play each song once')}</div>
+      <div class="setting-desc">${tr('В каждом раунде песню можно включить лишь раз', 'Allow each song to play once per round')}</div>
     </div>
     <label class="toggle">
       <input type="checkbox" id="playOnceToggle" ${settings.playOnce ? 'checked' : ''}>
@@ -2031,8 +2086,8 @@ function renderSettings(app) {
   row.className = 'setting-row';
   row.innerHTML = `
     <div>
-      <div class="setting-label">Песен на игрока</div>
-      <div class="setting-desc">Сколько песен добавляет каждый</div>
+      <div class="setting-label">${tr('Песен на игрока', 'Songs per player')}</div>
+      <div class="setting-desc">${tr('Сколько песен добавляет каждый', 'How many songs each player adds')}</div>
     </div>
     <div class="stepper">
       <button id="sppMinus">−</button>
@@ -2048,11 +2103,11 @@ function renderSettings(app) {
   const durations = [5, 10, 15, 30];
   durRow.innerHTML = `
     <div>
-      <div class="setting-label">Длительность отрывка</div>
-      <div class="setting-desc">Сколько секунд играет песня</div>
+      <div class="setting-label">${tr('Длительность отрывка', 'Preview length')}</div>
+      <div class="setting-desc">${tr('Сколько секунд играет песня', 'How many seconds each song plays')}</div>
     </div>
     <div style="display:flex;gap:6px">
-      ${durations.map(d => `<button class="dur-btn${settings.previewDuration === d ? ' dur-active' : ''}" data-dur="${d}">${d}с</button>`).join('')}
+      ${durations.map(d => `<button class="dur-btn${settings.previewDuration === d ? ' dur-active' : ''}" data-dur="${d}">${d}${tr('с', 's')}</button>`).join('')}
     </div>
   `;
   div.appendChild(durRow);
@@ -2065,8 +2120,8 @@ function renderSettings(app) {
   const speedLabels = { 0.75: '0.75×', 1: '1×', 1.25: '1.25×', 1.5: '1.5×', 2: '2×' };
   speedRow.innerHTML = `
     <div style="margin-bottom:12px">
-      <div class="setting-label">Скорость воспроизведения</div>
-      <div class="setting-desc">Замедлить или ускорить песню</div>
+      <div class="setting-label">${tr('Скорость воспроизведения', 'Playback speed')}</div>
+      <div class="setting-desc">${tr('Замедлить или ускорить песню', 'Slow down or speed up the song')}</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">
       ${speeds.map(s => `<button class="dur-btn${settings.playbackSpeed === s ? ' dur-active' : ''}" data-speed="${s}">${speedLabels[s]}</button>`).join('')}
@@ -2079,8 +2134,8 @@ function renderSettings(app) {
   themeRow.className = 'setting-row';
   themeRow.innerHTML = `
     <div>
-      <div class="setting-label">Светлая тема</div>
-      <div class="setting-desc">Переключить оформление</div>
+      <div class="setting-label">${tr('Светлая тема', 'Light theme')}</div>
+      <div class="setting-desc">${tr('Переключить оформление', 'Change the appearance')}</div>
     </div>
     <label class="toggle">
       <input type="checkbox" id="themeToggle" ${settings.theme === 'light' ? 'checked' : ''}>
@@ -2091,19 +2146,19 @@ function renderSettings(app) {
 
   // App version
   const ver = document.createElement('div');
-  // Кнопка «Сообщить о проблеме»
+  // Кнопка «${tr('Сообщить о проблеме', 'Report a problem')}»
   const fbBtn = document.createElement('button');
   fbBtn.className = 'btn';
   fbBtn.style.cssText = 'background:var(--c-surface);color:var(--c-text2);border:1px solid var(--c-border);margin-top:24px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px';
-  fbBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Сообщить о проблеме`;
+  fbBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${tr('Сообщить о проблеме', 'Report a problem')}`;
   fbBtn.onclick = openFeedback;
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `Угадай песню v1.3.31<br>Музыкальная игра для компании друзей<br>
-    <a href="./privacy.html" style="display:inline-block;margin-top:8px;color:var(--c-text2)">Политика конфиденциальности</a>
-    <div style="margin-top:8px">ID для запроса об удалении данных: <code style="overflow-wrap:anywhere"></code></div>`;
-  $('code', ver).textContent = gtsDeviceId() || 'недоступен';
+  ver.innerHTML = `${gameTitle()} v1.3.32<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+    <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
+    <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
+  $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
   div.appendChild(ver);
 
   app.appendChild(div);
