@@ -1779,10 +1779,10 @@ function renderGameSequential(app, names, cur) {
   let selSongIdx = null;
 
   const confirmBtn = $('#confirmBtn');
-  const opts = cur.options || [];
+  const opts = cur.options?.length >= 2 ? cur.options : [];
   const songSection = $('#songSection');
 
-  // Если вариантов нет (Deezer не ответил) — скрыть секцию и требовать только автора
+  // Если песню не с чем сравнивать, угадываем только того, кто её выбрал.
   if (!opts.length) {
     songSection.style.display = 'none';
     selSongIdx = -1; // отметка «не применимо»
@@ -1855,16 +1855,18 @@ function renderResults(app) {
     gtsTrack('game_finish', { players: names.length, songs: state.shuffled.length });
   }
   const sc = {}; names.forEach(n => sc[n] = 0);
-  const songModeUsed = Object.values(state.guesses).some(g => g && g.songModeOn);
+  const songRounds = new Set();
   for (const [k, v] of Object.entries(state.guesses)) {
-    const voter = k.substring(k.indexOf('-') + 1);
+    const separator = k.indexOf('-');
+    const voter = k.substring(separator + 1);
     if (!(voter in sc)) continue;
+    if (v.songModeOn) songRounds.add(k.substring(0, separator));
     if (v.isCorrect) sc[voter]++;
     if (v.songCorrect) sc[voter]++;
   }
   const sorted = Object.entries(sc).sort((a, b) => b[1] - a[1]);
   const top = sorted[0]?.[1] || 0;
-  const maxScore = state.shuffled.length * (songModeUsed ? 2 : 1);
+  const maxScore = state.shuffled.length + songRounds.size;
 
   // Save to history
   const gameRecord = {
@@ -2178,7 +2180,7 @@ function renderSettings(app) {
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `${gameTitle()} v1.3.36<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+  ver.innerHTML = `${gameTitle()} v1.3.37<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
     <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
     <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
   $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
