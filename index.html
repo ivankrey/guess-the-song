@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.4.1">
+<meta name="gts-version" content="1.4.2">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
 <link rel="manifest" href="manifest.json">
@@ -2251,6 +2251,19 @@ function renderSettings(app) {
   `;
   div.appendChild(playOnceRow);
 
+  const reverseRow = document.createElement('div');
+  reverseRow.className = 'setting-row';
+  reverseRow.innerHTML = `
+    <div style="min-width:0;flex:1;padding-right:12px">
+      <label class="setting-label" for="reverseToggle">${tr('Воспроизводить задом наперёд', 'Play songs backwards')}</label>
+      <div class="setting-desc">${tr('Отрывки в раундах звучат в обратном порядке', 'Reverse song clips during rounds')}</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="reverseToggle" ${settings.reversePlayback ? 'checked' : ''}>
+      <span class="toggle-track"></span>
+    </label>`;
+  div.appendChild(reverseRow);
+
   // Songs per player
   const row = document.createElement('div');
   row.className = 'setting-row';
@@ -2299,18 +2312,6 @@ function renderSettings(app) {
   `;
   div.appendChild(speedRow);
 
-  const reverseRow = document.createElement('div');
-  reverseRow.className = 'setting-row';
-  reverseRow.innerHTML = `
-    <div style="min-width:0;flex:1;padding-right:12px">
-      <label class="setting-label" for="reverseToggle">${tr('Воспроизводить задом наперёд', 'Play songs backwards')}</label>
-      <div class="setting-desc">${tr('Отрывки в раундах звучат в обратном порядке', 'Reverse song clips during rounds')}</div>
-    </div>
-    <label class="toggle">
-      <input type="checkbox" id="reverseToggle" ${settings.reversePlayback ? 'checked' : ''}>
-      <span class="toggle-track"></span>
-    </label>`;
-  div.appendChild(reverseRow);
 
   // Theme toggle
   const themeRow = document.createElement('div');
