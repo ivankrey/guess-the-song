@@ -1281,7 +1281,6 @@ function renderSetup(app) {
     <div style="margin-bottom:20px">
       <label class="lbl">${tr('Имя участника', 'Player name')}</label>
       <input type="text" id="nameInput" placeholder="${tr('Как вас зовут?', 'What is your name?')}" value="${state.currentName}">
-      <p style="margin-top:8px;font-size:12px;color:var(--c-muted)">${tr('Можно указать ник. Он останется на устройстве. Выбранные треки и события игры отправляются для статистики. <a href="./privacy.html" style="color:inherit">Политика конфиденциальности</a>.', 'You can use a nickname. It stays on this device. Selected songs and game events are sent for analytics. <a href="./privacy-en.html" style="color:inherit">Privacy policy</a>.')}</p>
     </div>
 
     <div id="slotsArea" class="${state.currentName.trim() ? '' : 'hidden'}" style="margin-bottom:20px">
@@ -2142,7 +2141,7 @@ function renderSettings(app) {
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `${gameTitle()} v1.3.33<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+  ver.innerHTML = `${gameTitle()} v1.3.34<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
     <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
     <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
   $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
