@@ -97,6 +97,37 @@
   .guess-btn.active:hover { background: #353050; }
   .guess-btn.selected { background: #f59e0b; color: #000; box-shadow: 0 2px 12px rgba(245,158,11,0.35); cursor: default; }
   .guess-btn.disabled { background: #18162a; color: #302d45; cursor: default; }
+  .round-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .round-icon { width: 36px; height: 36px; }
+  .round-player { margin-bottom: 18px; }
+  .round-voter { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .round-authors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .round-songs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .round-song { text-align: left; padding: 12px 14px; width: 100%; min-width: 0; }
+  .round-song-artist, .round-song-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .round-song-artist { font-weight: 800; font-size: 13px; }
+  .round-song-title { font-size: 12px; opacity: 0.85; margin-top: 2px; font-weight: 600; }
+  .round-confirm { margin-top: 18px; }
+
+  @media (max-height: 740px) {
+    .round-header, .round-player, .round-voter, .round-authors { margin-bottom: 8px; }
+    .round-header + .top-progress { margin-bottom: 10px; }
+    .round-player .player { padding: 9px 12px; }
+    .round-player .play-btn { width: 40px; height: 40px; }
+    #roundBody .lbl { margin-bottom: 5px; }
+    .round-authors { gap: 5px; }
+    .round-authors .guess-btn { padding: 7px 12px; min-height: 32px; }
+    .round-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .round-song { padding: 6px 8px; min-height: 42px; }
+    .round-song-title { white-space: normal; overflow-wrap: anywhere; }
+    .round-confirm { margin-top: 8px; padding: 10px 12px; min-height: 42px; }
+  }
+  @media (max-height: 480px) {
+    .container.sequential-game { padding-top: 8px; }
+    .round-icon { width: 30px; height: 30px; }
+    .round-player .player { padding-top: 6px; padding-bottom: 6px; }
+    .round-header, .round-player, .round-voter, .round-authors { margin-bottom: 6px; }
+  }
 
   /* Results */
   .result-correct { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25); border-radius: 10px; padding: 9px 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -1206,6 +1237,7 @@ function render() {
 
 function renderScreen() {
   const app = $('#app');
+  app.classList.toggle('sequential-game', state.phase === 'game' && settings.guessSongName);
 
   // Stop audio on screen change (но сохраняем постоянный плеер раунда)
   stopAudio({ preservePersistent: true });
@@ -1504,9 +1536,9 @@ function renderSlots() {
 // ═══════ GAME ═══════
 function renderGameHeader(idx, total) {
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div class="round-header">
       <div style="display:flex;align-items:center;gap:10px">
-        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center">
+        <div class="round-icon" style="border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         </div>
         <span style="font-size:18px;font-weight:900;color:var(--c-text-h)">${tr(`Раунд ${idx + 1}`, `Round ${idx + 1}`)}</span>
@@ -1615,7 +1647,7 @@ function renderGameSequential(app, names, cur) {
   const total = state.shuffled.length;
   const allVoted = names.every(n => state.guesses[`${state.idx}-${n}`]);
 
-  app.innerHTML = renderGameHeader(state.idx, total) + '<div id="persistentPlayerHolder" style="margin-bottom:18px"></div><div id="roundBody"></div>';
+  app.innerHTML = renderGameHeader(state.idx, total) + '<div id="persistentPlayerHolder" class="round-player"></div><div id="roundBody"></div>';
 
   // Постоянный плеер на весь раунд — не останавливается между фазами passing/voting/confirmed
   if (persistentPlayerRoundIdx !== state.idx) {
@@ -1723,7 +1755,7 @@ function renderGameSequential(app, names, cur) {
 
   // ─── Фаза голосования ───
   body.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+    <div class="round-voter">
       <div class="ava">${voter[0].toUpperCase()}</div>
       <div style="min-width:0;flex:1">
         <div style="font-size:11px;color:var(--c-muted);font-weight:800;letter-spacing:1px;text-transform:uppercase">${tr('Ходит', 'Current player')}</div>
@@ -1733,14 +1765,14 @@ function renderGameSequential(app, names, cur) {
     </div>
 
     <label class="lbl">${tr('Чья это песня?', 'Who picked this song?')}</label>
-    <div id="authorBtns" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px"></div>
+    <div id="authorBtns" class="round-authors"></div>
 
     <div id="songSection">
       <label class="lbl">${tr('Что это за песня?', 'What song is this?')}</label>
-      <div id="songBtns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
+      <div id="songBtns" class="round-songs"></div>
     </div>
 
-    <button class="btn btn-primary" id="confirmBtn" disabled style="margin-top:18px">${tr('Подтвердить ответ', 'Confirm answer')}</button>
+    <button class="btn btn-primary round-confirm" id="confirmBtn" disabled>${tr('Подтвердить ответ', 'Confirm answer')}</button>
   `;
 
   let selAuthor = null;
@@ -1778,9 +1810,14 @@ function renderGameSequential(app, names, cur) {
   const songBox = $('#songBtns');
   opts.forEach((opt, i) => {
     const b = document.createElement('button');
-    b.className = 'guess-btn active';
-    b.style.cssText = 'text-align:left;padding:12px 14px;width:100%;display:block';
-    b.innerHTML = `<div style="font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${opt.artist}</div><div style="font-size:12px;opacity:0.75;margin-top:2px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${opt.title}</div>`;
+    b.className = 'guess-btn active round-song';
+    const artist = document.createElement('div');
+    artist.className = 'round-song-artist';
+    artist.textContent = opt.artist;
+    const title = document.createElement('div');
+    title.className = 'round-song-title';
+    title.textContent = opt.title;
+    b.append(artist, title);
     b.onclick = () => {
       selSongIdx = i;
       [...songBox.children].forEach(x => { x.classList.remove('selected'); x.classList.add('active'); });
@@ -2141,7 +2178,7 @@ function renderSettings(app) {
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `${gameTitle()} v1.3.34<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+  ver.innerHTML = `${gameTitle()} v1.3.35<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
     <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
     <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
   $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
