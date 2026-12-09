@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.3.38">
+<meta name="gts-version" content="1.4.0">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
 <link rel="manifest" href="manifest.json">
@@ -85,6 +85,8 @@
   /* Audio player */
   .player { background: #1a1730; border: 1px solid var(--c-border); border-radius: 16px; padding: 16px; }
   .player.compact { border-radius: 12px; padding: 12px; }
+  .reverse-status { margin-top: 6px; color: var(--c-muted2); font-size: 11px; }
+  .reverse-status:empty { display: none; }
   .play-btn { width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
   .play-btn.compact { width: 36px; height: 36px; }
   .play-btn.playing { background: #f59e0b; box-shadow: 0 2px 16px rgba(245,158,11,0.35); }
@@ -246,6 +248,7 @@ setTimeout(() => {
 const $ = (s, p) => (p || document).querySelector(s);
 const $$ = (s, p) => [...(p || document).querySelectorAll(s)];
 const GAME_VERSION = $('meta[name="gts-version"]').content;
+const GAME_VERSION_LABEL = GAME_VERSION.replace(/\.0$/, '');
 
 // ═══════ АНАЛИТИКА (свой счётчик на сервере) ═══════
 const GTS_TRACK_URL = 'https://roydisstat.ru/gts/track';
@@ -373,7 +376,7 @@ function openFeedback() {
 }
 
 // ═══════ SETTINGS (localStorage) ═══════
-const defaultSettings = { songsPerPlayer: 2, theme: 'dark', previewDuration: 30, playbackSpeed: 1, guessSongName: true, playOnce: false, language: null };
+const defaultSettings = { songsPerPlayer: 2, theme: 'dark', previewDuration: 30, playbackSpeed: 1, guessSongName: true, playOnce: false, reversePlayback: false, language: null };
 function loadSettings() {
   try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem('gts_settings')) }; } catch { return { ...defaultSettings }; }
 }
@@ -1073,6 +1076,7 @@ function destroyAudio(a) {
     a.removeAttribute('src');
     a.load();
   } catch {}
+  if (a._blobUrl) URL.revokeObjectURL(a._blobUrl);
   if (currentAudio === a) currentAudio = null;
 }
 
@@ -1094,19 +1098,69 @@ async function refreshPreview(trackId) {
   } catch { return null; }
 }
 
+async function downloadPreview(src) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error('Preview download failed');
+  return response.arrayBuffer();
+}
+
+async function reversePreview(src, trackId, duration) {
+  let bytes;
+  try {
+    bytes = await downloadPreview(src);
+  } catch (error) {
+    const fresh = await refreshPreview(trackId);
+    if (!fresh) throw error;
+    bytes = await downloadPreview(fresh);
+  }
+  const AudioDecoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const decoder = new AudioDecoder(2, 1, 44100);
+  const decoded = await decoder.decodeAudioData(bytes);
+  const frameCount = Math.min(decoded.length, Math.round((duration || 30) * decoded.sampleRate));
+  const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
+  const blockSize = channels.length * 2;
+  const dataSize = frameCount * blockSize;
+  const wav = new ArrayBuffer(44 + dataSize);
+  const header = new DataView(wav);
+  header.setUint32(0, 0x52494646); // RIFF
+  header.setUint32(4, 36 + dataSize, true);
+  header.setUint32(8, 0x57415645); // WAVE
+  header.setUint32(12, 0x666d7420); // fmt
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true); // PCM
+  header.setUint16(22, channels.length, true);
+  header.setUint32(24, decoded.sampleRate, true);
+  header.setUint32(28, decoded.sampleRate * blockSize, true);
+  header.setUint16(32, blockSize, true);
+  header.setUint16(34, 16, true);
+  header.setUint32(36, 0x64617461); // data
+  header.setUint32(40, dataSize, true);
+
+  let offset = 44;
+  for (let frame = frameCount - 1; frame >= 0; frame--) {
+    for (const channel of channels) {
+      const sample = Math.max(-1, Math.min(1, channel[frame]));
+      header.setInt16(offset, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
+      offset += 2;
+    }
+  }
+  return new Blob([wav], { type: 'audio/wav' });
+}
+
 function createPlayer(src, opts = {}) {
-  const { compact, hideTitle, title, artist, maxDuration, speed, playOnce, trackId } = opts;
+  const { compact, hideTitle, title, artist, maxDuration, speed, playOnce, trackId, reverse } = opts;
   const div = document.createElement('div');
   div.className = `player${compact ? ' compact' : ''}`;
   let playedOnce = false; // для режима «прослушать один раз»
   let refreshTried = false; // защита от бесконечного refresh
 
-  const audio = new Audio(src);
+  const audio = reverse ? new Audio() : new Audio(src);
+  audio._reverse = reverse;
   audio.preload = 'auto';
 
   // Если mp3 не загрузился (истёк токен превью) — обновляем ссылку и пробуем снова
   audio.addEventListener('error', async () => {
-    if (audio._destroyed || refreshTried || !trackId) return;
+    if (reverse || audio._destroyed || refreshTried || !trackId) return;
     refreshTried = true;
     const wantPlay = !audio.paused || audio._wantPlay;
     const fresh = await refreshPreview(trackId);
@@ -1161,6 +1215,13 @@ function createPlayer(src, opts = {}) {
   right.appendChild(progRow);
   row.append(playBtn, right);
   div.appendChild(row);
+  let reverseStatus;
+  if (reverse) {
+    reverseStatus = document.createElement('p');
+    reverseStatus.className = 'reverse-status';
+    reverseStatus.setAttribute('role', 'status');
+    div.appendChild(reverseStatus);
+  }
 
   const fmt = (s) => isNaN(s) || !s ? '0:00' : `${Math.floor(s/60)}:${Math.floor(s%60).toString().padStart(2,'0')}`;
 
@@ -1185,7 +1246,7 @@ function createPlayer(src, opts = {}) {
   const effectiveDuration = () => maxDuration && audio.duration ? Math.min(maxDuration, audio.duration) : audio.duration;
   audio.addEventListener('timeupdate', () => {
     const dur = effectiveDuration();
-    if (maxDuration && audio.currentTime >= maxDuration) { audio.pause(); audio.currentTime = 0; lockAfterPlayOnce(); return; }
+    if (!reverse && maxDuration && audio.currentTime >= maxDuration) { audio.pause(); audio.currentTime = 0; lockAfterPlayOnce(); return; }
     fill.style.width = dur ? `${(audio.currentTime/dur)*100}%` : '0%';
     timeEl.textContent = `${fmt(audio.currentTime)} / ${fmt(dur)}`;
   });
@@ -1193,7 +1254,7 @@ function createPlayer(src, opts = {}) {
   audio.addEventListener('play', () => { playing = true; playBtn.classList.add('playing'); playBtn.innerHTML = pauseSvg(compact ? 16 : 20); });
   audio.addEventListener('pause', () => { playing = false; playBtn.classList.remove('playing'); playBtn.innerHTML = playSvg(compact ? 16 : 20); });
 
-  playBtn.onclick = () => {
+  playBtn.onclick = async () => {
     if (playOnce && playedOnce) return; // уже прослушано — блокируем
     if (playing) { audio.pause(); audio._wantPlay = false; }
     else {
@@ -1201,8 +1262,30 @@ function createPlayer(src, opts = {}) {
       if (currentAudio && currentAudio !== audio) stopAudio();
       currentAudio = audio;
       audio._wantPlay = true; // на случай refresh токена в error-обработчике
+      if (reverse && !audio._blobUrl) {
+        playBtn.disabled = true;
+        reverseStatus.textContent = tr('Готовим отрывок…', 'Preparing the clip…');
+        try {
+          const blob = await reversePreview(src, trackId, maxDuration);
+          if (audio._destroyed || currentAudio !== audio || !audio._wantPlay) return;
+          audio._blobUrl = URL.createObjectURL(blob);
+          audio.src = audio._blobUrl;
+        } catch {
+          if (!audio._destroyed) reverseStatus.textContent = tr('Не удалось подготовить отрывок. Нажмите ещё раз.', 'Could not prepare the clip. Tap to retry.');
+          audio._wantPlay = false;
+          return;
+        } finally {
+          playBtn.disabled = false;
+        }
+      }
       if (speed) audio.playbackRate = speed;
-      audio.play().catch(() => {});
+      if (reverse) reverseStatus.textContent = '';
+      audio.play().catch(() => {
+        if (reverse && !audio._destroyed && audio._wantPlay) {
+          audio._wantPlay = false;
+          reverseStatus.textContent = tr('Нажмите, чтобы воспроизвести отрывок.', 'Tap to play the clip.');
+        }
+      });
     }
   };
 
@@ -1278,6 +1361,7 @@ function renderScreen() {
 
   // Stop audio on screen change (но сохраняем постоянный плеер раунда)
   stopAudio({ preservePersistent: true });
+  if (currentAudio?._reverse && currentAudio !== persistentPlayer?._audio) destroyAudio(currentAudio);
   // Если ушли из игровой фазы или покинули sequential-режим — убить постоянный плеер
   if (persistentPlayer && (state.phase !== 'game' || !settings.guessSongName)) {
     cleanupPersistentPlayer();
@@ -1619,7 +1703,7 @@ function renderGame(app) {
   `;
 
   const playerArea = $('#playerArea');
-  const player = createPlayer(cur.preview, { title: tr('Чья это песня?', 'Who picked this song?'), maxDuration: settings.previewDuration < 30 ? settings.previewDuration : 0, speed: settings.playbackSpeed !== 1 ? settings.playbackSpeed : 0, playOnce: settings.playOnce, trackId: cur.id });
+  const player = createPlayer(cur.preview, { title: tr('Чья это песня?', 'Who picked this song?'), maxDuration: settings.previewDuration < 30 ? settings.previewDuration : 0, speed: settings.playbackSpeed !== 1 ? settings.playbackSpeed : 0, playOnce: settings.playOnce, trackId: cur.id, reverse: settings.reversePlayback });
   playerArea.appendChild(player);
 
   const votingArea = $('#votingArea');
@@ -1694,6 +1778,7 @@ function renderGameSequential(app, names, cur) {
       maxDuration: settings.previewDuration < 30 ? settings.previewDuration : 0,
       speed: settings.playbackSpeed !== 1 ? settings.playbackSpeed : 0,
       playOnce: settings.playOnce,
+      reverse: settings.reversePlayback,
       trackId: cur.id,
     });
     persistentPlayerRoundIdx = state.idx;
@@ -2191,6 +2276,19 @@ function renderSettings(app) {
   `;
   div.appendChild(speedRow);
 
+  const reverseRow = document.createElement('div');
+  reverseRow.className = 'setting-row';
+  reverseRow.innerHTML = `
+    <div style="min-width:0;flex:1;padding-right:12px">
+      <label class="setting-label" for="reverseToggle">${tr('Воспроизводить задом наперёд', 'Play songs backwards')}</label>
+      <div class="setting-desc">${tr('Отрывки в раундах звучат в обратном порядке', 'Reverse song clips during rounds')}</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="reverseToggle" ${settings.reversePlayback ? 'checked' : ''}>
+      <span class="toggle-track"></span>
+    </label>`;
+  div.appendChild(reverseRow);
+
   // Theme toggle
   const themeRow = document.createElement('div');
   themeRow.className = 'setting-row';
@@ -2217,7 +2315,7 @@ function renderSettings(app) {
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `${gameTitle()} v${GAME_VERSION}<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+  ver.innerHTML = `${gameTitle()} v${GAME_VERSION_LABEL}<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
     <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
     <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
   $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
@@ -2255,6 +2353,11 @@ function renderSettings(app) {
 
   $('#playOnceToggle').onchange = (e) => {
     settings.playOnce = e.target.checked;
+    saveSettings(settings);
+  };
+
+  $('#reverseToggle').onchange = (e) => {
+    settings.reversePlayback = e.target.checked;
     saveSettings(settings);
   };
 
