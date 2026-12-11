@@ -255,7 +255,6 @@ setTimeout(() => {
 const $ = (s, p) => (p || document).querySelector(s);
 const $$ = (s, p) => [...(p || document).querySelectorAll(s)];
 const GAME_VERSION = $('meta[name="gts-version"]').content;
-const GAME_VERSION_LABEL = GAME_VERSION.split('.').slice(0, 2).join('.');
 
 // ═══════ АНАЛИТИКА (свой счётчик на сервере) ═══════
 const GTS_TRACK_URL = 'https://roydisstat.ru/gts/track';
@@ -2391,7 +2390,7 @@ function renderSettings(app) {
   div.appendChild(fbBtn);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
-  ver.innerHTML = `${gameTitle()} v${GAME_VERSION_LABEL}<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
+  ver.innerHTML = `${gameTitle()} v${GAME_VERSION}<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
     <a href="${tr('./privacy.html', './privacy-en.html')}" style="display:inline-block;margin-top:8px;color:var(--c-text2)">${tr('Политика конфиденциальности', 'Privacy policy')}</a>
     <div style="margin-top:8px">${tr('ID для запроса об удалении данных:', 'ID for data deletion requests:')} <code style="overflow-wrap:anywhere"></code></div>`;
   $('code', ver).textContent = gtsDeviceId() || tr('недоступен', 'unavailable');
