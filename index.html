@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.4.4">
+<meta name="gts-version" content="1.4.5">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
 <link rel="manifest" href="manifest.json">
@@ -502,41 +502,55 @@ function getNames() { return Object.keys(state.players); }
 function getTotal() { return Object.values(state.players).flat().length; }
 
 // ═══════ DEEZER SEARCH ═══════
+async function fetchSearchData(url, options, timeout) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) return null;
+    const result = await response.json();
+    return Array.isArray(result?.data) ? result.data : null;
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
 async function deezerSearch(query) {
-  try {
-    const r = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=8&output=jsonp&callback=?`);
-    const d = await r.json();
-    if (d.data?.length) return d.data.filter(t => t.preview).map(t => ({
-      id: t.id, title: t.title_short || t.title, artist: t.artist?.name || "", artistId: t.artist?.id || null,
-      album: t.album?.title || "", cover: t.album?.cover_medium || "", preview: t.preview,
-    }));
-  } catch {}
-  try {
-    return await new Promise((resolve, reject) => {
-      const cb = '_dz_' + Math.random().toString(36).slice(2);
-      window[cb] = (d) => { delete window[cb]; s.remove(); resolve(d.data?.filter(t => t.preview).map(t => ({ id: t.id, title: t.title_short || t.title, artist: t.artist?.name || "", artistId: t.artist?.id || null, album: t.album?.title || "", cover: t.album?.cover_medium || "", preview: t.preview })) || []); };
-      const s = document.createElement('script');
-      s.src = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=8&output=jsonp&callback=${cb}`;
-      s.onerror = () => { delete window[cb]; reject(); };
-      document.head.appendChild(s);
-      setTimeout(() => { if (window[cb]) { delete window[cb]; s.remove(); reject(); } }, 8000);
-    });
-  } catch {}
-  return null;
+  const path = `/search?q=${encodeURIComponent(query)}&limit=8`;
+  let tracks = await fetchSearchData(`https://api.deezer.com${path}&output=jsonp&callback=?`, {}, 2500);
+  if (!tracks) {
+    const result = await dzJsonp(path, 3000);
+    if (Array.isArray(result?.data)) tracks = result.data;
+  }
+  if (!tracks) {
+    tracks = await fetchSearchData('https://roydisstat.ru/gts/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: query,
+    }, 5000);
+  }
+  return tracks?.filter(t => t.preview).map(t => ({
+    id: t.id, title: t.title_short || t.title, artist: t.artist?.name || '', artistId: t.artist?.id || null,
+    album: t.album?.title || '', cover: t.album?.cover_medium || '', preview: t.preview,
+  })) ?? null;
 }
 
 // ═══════ DEEZER JSONP (общий) ═══════
-function dzJsonp(path) {
-  return new Promise((resolve) => {
+function dzJsonp(path, timeout = 8000) {
+  return new Promise(resolve => {
     const cb = '_dz_' + Math.random().toString(36).slice(2);
-    let done = false;
-    const s = document.createElement('script');
-    window[cb] = (d) => { if (done) return; done = true; delete window[cb]; s.remove(); resolve(d); };
+    const script = document.createElement('script');
+    const finish = result => {
+      clearTimeout(timer);
+      delete window[cb];
+      script.remove();
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish(null), timeout);
+    window[cb] = finish;
     const sep = path.includes('?') ? '&' : '?';
-    s.src = `https://api.deezer.com${path}${sep}output=jsonp&callback=${cb}`;
-    s.onerror = () => { if (done) return; done = true; delete window[cb]; resolve(null); };
-    document.head.appendChild(s);
-    setTimeout(() => { if (!done) { done = true; try { delete window[cb]; } catch {} s.remove(); resolve(null); } }, 8000);
+    script.src = `https://api.deezer.com${path}${sep}output=jsonp&callback=${cb}`;
+    script.onerror = () => finish(null);
+    document.head.appendChild(script);
   });
 }
 
@@ -1682,7 +1696,7 @@ function renderSlots() {
       const searchRow = document.createElement('div');
       searchRow.style.cssText = 'display:flex;gap:8px';
       const input = document.createElement('input');
-      input.type = 'text'; input.placeholder = tr('Песня или артист', 'Song or artist');
+      input.type = 'text'; input.maxLength = 100; input.placeholder = tr('Песня или артист', 'Song or artist');
       input.style.cssText = 'flex:1;min-width:0';
       const btn = document.createElement('button');
       btn.style.cssText = 'background:#f59e0b;color:#000;border:none;border-radius:10px;padding:11px 16px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px';
@@ -1692,16 +1706,23 @@ function renderSlots() {
       resultsDiv.style.marginTop = '10px';
 
       const doSearch = async () => {
-        if (!input.value.trim()) return;
+        const query = input.value.trim();
+        if (!query || btn.disabled) return;
         btn.innerHTML = '...'; btn.disabled = true;
         resultsDiv.innerHTML = `<p class="loading">${tr('Ищем на Deezer...', 'Searching Deezer…')}</p>`;
-        const data = await deezerSearch(input.value.trim());
+        const data = await deezerSearch(query);
         btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> ${tr('Найти', 'Search')}`;
         btn.disabled = false;
         resultsDiv.innerHTML = '';
 
         if (!data || !data.length) {
-          resultsDiv.innerHTML = `<p style="color:#ef4444;font-size:12px">${tr('Не найдено. Попробуйте другой запрос.', 'No songs found. Try another search.')}</p>`;
+          const message = document.createElement('p');
+          message.style.cssText = 'color:var(--c-muted);font-size:12px';
+          message.setAttribute('role', 'status');
+          message.textContent = data
+            ? tr('Песни не найдены. Попробуйте другой запрос. Если включён VPN, попробуйте отключить его или сменить сервер.', 'No songs found. Try another search. If you use a VPN, try turning it off or changing servers.')
+            : tr('Не удалось подключиться к поиску песен. Возможно, мешает VPN. Попробуйте отключить его, сменить сервер или повторить поиск позже.', 'Could not connect to song search. A VPN may be interfering. Try turning it off, changing servers, or searching again later.');
+          resultsDiv.appendChild(message);
           return;
         }
         data.forEach(t => {
