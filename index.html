@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.4.3">
+<meta name="gts-version" content="1.4.4">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
 <link rel="manifest" href="manifest.json">
@@ -56,7 +56,8 @@
   /* Buttons */
   .btn { width: 100%; padding: 15px; border-radius: 14px; border: none; font-weight: 900; font-size: 15px; cursor: pointer; text-align: center; transition: all 0.2s; }
   .btn-primary { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff; box-shadow: 0 4px 20px rgba(124,58,237,0.35); }
-  .btn-primary:disabled { background: #1e1b30; color: #7a75a0; box-shadow: none; border: 1px solid #3a3755; cursor: default; }
+  .btn-primary:disabled, .btn-primary.setup-start-incomplete { background: #1e1b30; color: #7a75a0; box-shadow: none; border: 1px solid #3a3755; cursor: default; }
+  .btn-primary.setup-start-incomplete { cursor:pointer; }
   .btn-orange { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #000; box-shadow: 0 4px 16px rgba(245,158,11,0.35); }
   .btn-orange:disabled { background: #1e1b30; color: #7a75a0; box-shadow: none; border: 1px solid #3a3755; cursor: default; }
 
@@ -85,6 +86,8 @@
   .setup-next { background:var(--c-surface3); color:var(--c-text); border:1px solid var(--c-border); margin-bottom:8px; }
   .setup-note { color:var(--c-muted); font-size:12px; margin:8px 0 0; text-align:center; }
   .setup-player-name { background:none; border:0; font:inherit; cursor:pointer; text-align:left; overflow-wrap:anywhere; }
+  #startHint:not(:empty) { background:var(--c-surface3); border:1px solid var(--c-border); border-radius:10px; padding:9px 12px; color:var(--c-text); }
+  #startHint:empty { margin:0; }
   .sr img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #222040; flex-shrink: 0; }
   .sr-title { color: #d4d0e8; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sr-sub { color: #6b6490; font-size: 11px; margin-top: 2px; }
@@ -199,7 +202,7 @@
   .light .splash-title { color: #1a1730; }
   .light .nav-btn { background: #fff; border-color: var(--c-border); color: var(--c-muted); }
   .light .nav-btn.active { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border-color: transparent; }
-  .light .btn-primary:disabled { background: #d8d7e2; color: #999; border-color: #cccbd5; box-shadow: none; }
+  .light .btn-primary:disabled, .light .btn-primary.setup-start-incomplete { background: #d8d7e2; color: #999; border-color: #cccbd5; box-shadow: none; }
   .light .btn-orange:disabled { background: #d8d7e2; color: #999; border-color: #cccbd5; box-shadow: none; }
   .light .card { background: #fff; border-color: var(--c-border); }
   .light .panel { background: #fff; border-color: var(--c-border); }
@@ -1484,14 +1487,15 @@ function renderSetup(app) {
         <span class="lbl" id="playerCount" tabindex="-1">${tr(`Всего участников: ${names.length}`, `Total players: ${names.length}`)}</span>
         <span class="setup-count">${tr(`Песен: ${total}`, `Songs: ${total}`)}</span>
       </div>
-      ${names.length < 3 ? `<p style="color:var(--c-muted);font-size:12px;margin-bottom:8px">${tr('Для начала игры нужно минимум 3 участника.', 'At least 3 players are needed to start.')}</p>` : ''}
+      ${names.length < 3 ? `<p style="color:var(--c-muted);font-size:12px;margin-bottom:8px">${tr('Минимум для игры: 3 участника.', 'Minimum to start: 3 players.')}</p>` : ''}
       <div id="playersList"></div>
     </div>
 
     <button class="btn setup-next" id="nextPlayerBtn" ${showForm ? 'hidden' : ''}>${tr('Добавить ещё одного участника', 'Add another player')}</button>
-    <button class="btn btn-primary" id="startBtn" ${names.length < 3 ? 'disabled' : ''}>
+    <button class="btn btn-primary${names.length < 3 ? ' setup-start-incomplete' : ''}" id="startBtn" aria-describedby="startHint">
       ${tr('Начать игру', 'Start game')}
     </button>
+    <p class="setup-note" id="startHint" role="status"></p>
   `;
   app.appendChild(div);
 
@@ -1569,7 +1573,12 @@ function renderSetup(app) {
   };
 
   $('#startBtn').onclick = async () => {
-    if (names.length < 3) return;
+    if (names.length < 3) {
+      const hint = $('#startHint');
+      hint.textContent = tr('Для начала игры нужно минимум 3 участника.', 'At least 3 players are needed to start.');
+      hint.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const all = [];
     for (const [author, songs] of Object.entries(state.players))
       for (const s of songs) all.push({ ...s, author });
