@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.4.7">
+<meta name="gts-version" content="1.4.8">
+<meta name="color-scheme" content="light dark">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
 <link rel="manifest" href="manifest.json">
@@ -51,6 +52,7 @@
   .bottom-nav { display: flex; justify-content: center; gap: 6px; margin-bottom: 24px; }
   .nav-btn { background: #1e1b2e; border: 1px solid var(--c-border); border-radius: 12px; padding: 10px 20px; color: #6b6490; font-weight: 800; font-size: 13px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
   @media (max-width:380px) { .nav-btn { padding-inline:12px; } }
+  @media (max-width:340px) { .nav-btn { padding-inline:8px; } }
   .nav-btn.active { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #000; border-color: transparent; box-shadow: 0 4px 16px rgba(245,158,11,0.25); }
 
   /* Buttons */
@@ -85,6 +87,12 @@
   .setup-action { flex-shrink:0; background:#f59e0b; color:#211502; border:0; border-radius:8px; padding:8px; min-height:38px; font-size:12px; font-weight:800; cursor:pointer; }
   .setup-next { background:var(--c-surface3); color:var(--c-text); border:1px solid var(--c-border); margin-bottom:8px; }
   .setup-note { color:var(--c-muted); font-size:12px; margin:8px 0 0; text-align:center; }
+  .setup-guide { margin-bottom:16px; font-size:13px; }
+  .setup-guide summary { cursor:pointer; color:var(--c-text); font-weight:800; }
+  .setup-guide ol { margin:10px 0 10px 20px; color:var(--c-text2); line-height:1.5; }
+  .setup-guide li + li { margin-top:4px; }
+  .theme-select { max-width:62%; padding:8px; border:1px solid var(--c-border); border-radius:8px; background:var(--c-surface); color:var(--c-text); font:inherit; }
+  .settings-action { display:block; box-sizing:border-box; margin-top:10px; background:var(--c-surface); color:var(--c-text2); border:1px solid var(--c-border); font-size:14px; text-align:center; text-decoration:none; }
   .setup-player-name { background:none; border:0; font:inherit; cursor:pointer; text-align:left; overflow-wrap:anywhere; }
   #startHint:not(:empty) { background:var(--c-surface3); border:1px solid var(--c-border); border-radius:10px; padding:9px 12px; color:var(--c-text); }
   #startHint:empty { margin:0; }
@@ -415,16 +423,18 @@ function openFeedback() {
 }
 
 // ═══════ SETTINGS (localStorage) ═══════
-const defaultSettings = { songsPerPlayer: 2, theme: 'dark', previewDuration: 30, playbackSpeed: 1, guessSongName: true, playOnce: false, reversePlayback: false, language: null };
+const defaultSettings = { songsPerPlayer: 2, theme: 'system', previewDuration: 30, playbackSpeed: 1, guessSongName: true, playOnce: false, reversePlayback: false, language: null };
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 function loadSettings() {
   try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem('gts_settings')) }; } catch { return { ...defaultSettings }; }
 }
 function saveSettings(s) { localStorage.setItem('gts_settings', JSON.stringify(s)); }
 function applyTheme(theme) {
-  if (theme === 'light') document.body.classList.add('light');
-  else document.body.classList.remove('light');
+  const light = theme === 'system' ? !(window.gtsAndroidDark ?? systemTheme.matches) : theme === 'light';
+  document.body.classList.toggle('light', light);
+  document.documentElement.style.colorScheme = light ? 'light' : 'dark';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'light' ? '#f4f3f8' : '#f59e0b';
+  if (meta) meta.content = light ? '#f4f3f8' : '#f59e0b';
 }
 
 // ═══════ HISTORY (localStorage) ═══════
@@ -447,6 +457,10 @@ if (settings.language !== 'ru' && settings.language !== 'en') {
   try { saveSettings(settings); } catch {}
 }
 applyTheme(settings.theme);
+const refreshSystemTheme = () => { if (settings.theme === 'system') applyTheme('system'); };
+if (systemTheme.addEventListener) systemTheme.addEventListener('change', refreshSystemTheme);
+else systemTheme.addListener(refreshSystemTheme);
+window.gtsSetSystemTheme = refreshSystemTheme;
 
 function tr(ru, en) {
   return settings.language === 'en' ? en : ru;
@@ -1500,6 +1514,14 @@ function renderNav(app) {
 }
 
 // ═══════ SETUP ═══════
+let setupGuideOpen = false;
+try { setupGuideOpen = !localStorage.getItem('gts_guide_seen') && !loadHistory().length; } catch {}
+
+function markSetupGuideSeen() {
+  setupGuideOpen = false;
+  try { localStorage.setItem('gts_guide_seen', '1'); } catch {}
+}
+
 function renderSetup(app) {
   trackAlpha('setup');
   const names = getNames();
@@ -1518,6 +1540,16 @@ function renderSetup(app) {
       <h1 style="font-size:28px;font-weight:900;color:var(--c-text-h);margin:8px 0 4px">${gameTitle()}</h1>
       <p style="color:var(--c-muted);font-size:13px">${tr('Игра для компании от 3 человек', 'A party game for 3 or more players')}</p>
     </div>
+
+    <details id="setupGuide" class="panel setup-guide" ${setupGuideOpen ? 'open' : ''}>
+      <summary>${tr('Как играть', 'How to play')}</summary>
+      <ol>
+        <li>${tr('Введите имя участника, найдите хотя бы одну песню и нажмите «Выбрать». Затем нажмите «Сохранить».', 'Enter a player name, find at least one song, and tap Select. Then tap Save.')}</li>
+        <li>${tr('Передайте телефон следующему участнику. Когда в списке будет трое или больше, нажмите «Начать игру».', 'Pass the phone to the next player. When at least three players are ready, tap Start game.')}</li>
+        <li>${tr('Слушайте отрывки по очереди и угадывайте, кто выбрал песню. В конце сравните очки.', 'Take turns listening to the clips and guess who picked each song. Compare scores at the end.')}</li>
+      </ol>
+      <button type="button" id="closeGuide" class="setup-action">${tr('Понятно', 'Got it')}</button>
+    </details>
 
     <div id="participantForm" ${showForm ? '' : 'hidden'} style="margin-bottom:20px">
       <label class="lbl" for="nameInput">${tr(`Имя участника №${number}`, `Player ${number} name`)}</label>
@@ -1551,6 +1583,18 @@ function renderSetup(app) {
     <p class="setup-note" id="startHint" role="status"></p>
   `;
   app.appendChild(div);
+
+  const guide = $('#setupGuide');
+  guide.ontoggle = () => {
+    if (!guide.isConnected) return;
+    setupGuideOpen = guide.open;
+    if (!guide.open) markSetupGuideSeen();
+  };
+  $('#closeGuide').onclick = () => {
+    markSetupGuideSeen();
+    guide.open = false;
+    $('summary', guide).focus();
+  };
 
   const nameInput = $('#nameInput');
   nameInput.value = state.currentName;
@@ -1621,6 +1665,7 @@ function renderSetup(app) {
     if (!n || (!editing && Object.hasOwn(state.players, n)) || !songs.length) return;
     stopAudio();
     state.players = { ...state.players, [n]: songs };
+    if (!editing && names.length === 0) markSetupGuideSeen();
     trackAlpha('player_saved');
     if (getNames().length >= 3) trackAlpha('minimum_ready');
     resetForm();
@@ -2452,18 +2497,15 @@ function renderSettings(app) {
   div.appendChild(speedRow);
 
 
-  // Theme toggle
   const themeRow = document.createElement('div');
   themeRow.className = 'setting-row';
   themeRow.innerHTML = `
-    <div>
-      <div class="setting-label">${tr('Светлая тема', 'Light theme')}</div>
-      <div class="setting-desc">${tr('Переключить оформление', 'Change the appearance')}</div>
-    </div>
-    <label class="toggle">
-      <input type="checkbox" id="themeToggle" ${settings.theme === 'light' ? 'checked' : ''}>
-      <span class="toggle-track"></span>
-    </label>
+    <label class="setting-label" for="themeSelect">${tr('Тема', 'Theme')}</label>
+    <select id="themeSelect" class="theme-select">
+      <option value="system">${tr('Как в системе', 'System')}</option>
+      <option value="light">${tr('Светлая', 'Light')}</option>
+      <option value="dark">${tr('Тёмная', 'Dark')}</option>
+    </select>
   `;
   div.appendChild(themeRow);
 
@@ -2476,6 +2518,36 @@ function renderSettings(app) {
   fbBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> ${tr('Сообщить о проблеме', 'Report a problem')}`;
   fbBtn.onclick = openFeedback;
   div.appendChild(fbBtn);
+
+  const shareUrl = 'https://ivankrey.github.io/guess-the-song/';
+  const nativeShare = /(?:^| )GuessSongShare(?: |$)/.test(navigator.userAgent);
+  const share = document.createElement(nativeShare ? 'a' : 'button');
+  share.className = 'btn settings-action';
+  share.textContent = tr('Поделиться игрой', 'Share game');
+  const shareStatus = document.createElement('div');
+  shareStatus.className = 'setup-note';
+  shareStatus.setAttribute('role', 'status');
+  if (nativeShare) {
+    share.href = shareUrl + 'share';
+  } else {
+    share.type = 'button';
+    share.onclick = async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: gameTitle(), url: shareUrl }); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        shareStatus.textContent = tr('Ссылка скопирована.', 'Link copied.');
+      } catch {
+        const link = document.createElement('a');
+        link.href = shareUrl;
+        link.textContent = shareUrl;
+        shareStatus.replaceChildren(link);
+      }
+    };
+  }
+  div.append(share, shareStatus);
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
   ver.innerHTML = `${gameTitle()} v${GAME_VERSION}<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
@@ -2503,8 +2575,9 @@ function renderSettings(app) {
     }
   };
 
-  $('#themeToggle').onchange = (e) => {
-    settings.theme = e.target.checked ? 'light' : 'dark';
+  $('#themeSelect').value = settings.theme;
+  $('#themeSelect').onchange = (e) => {
+    settings.theme = e.target.value;
     saveSettings(settings);
     applyTheme(settings.theme);
   };
