@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.4.9">
+<meta name="gts-version" content="1.4.10">
 <meta name="color-scheme" content="light dark">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
@@ -2526,6 +2526,7 @@ function renderSettings(app) {
 
   const shareUrl = 'https://ivankrey.github.io/guess-the-song/';
   const nativeShare = /(?:^| )GuessSongShare(?: |$)/.test(navigator.userAgent);
+  const ruStoreApp = /\b(?:MedianAndroid|GoNativeAndroid)\//i.test(navigator.userAgent);
   const share = document.createElement(nativeShare ? 'a' : 'button');
   share.className = 'btn settings-action';
   share.textContent = tr('Поделиться игрой', 'Share game');
@@ -2537,6 +2538,10 @@ function renderSettings(app) {
   } else {
     share.type = 'button';
     share.onclick = async () => {
+      const medianShare = window.median?.share ?? window.gonative?.share;
+      if (ruStoreApp && typeof medianShare?.sharePage === 'function') {
+        try { await medianShare.sharePage({ url: shareUrl }); return; } catch {}
+      }
       if (navigator.share) {
         try { await navigator.share({ title: gameTitle(), url: shareUrl }); return; }
         catch (error) { if (error.name === 'AbortError') return; }
@@ -2553,6 +2558,16 @@ function renderSettings(app) {
     };
   }
   div.append(share, shareStatus);
+
+  if (ruStoreApp) {
+    const rate = document.createElement('a');
+    rate.className = 'btn settings-action';
+    rate.href = 'https://www.rustore.ru/catalog/app/co.median.android.kredxde';
+    rate.target = '_blank';
+    rate.rel = 'noopener';
+    rate.textContent = tr('Оценить в RuStore', 'Rate on RuStore');
+    div.appendChild(rate);
+  }
 
   ver.style.cssText = 'text-align:center;margin-top:24px;color:var(--c-muted3);font-size:12px';
   ver.innerHTML = `${gameTitle()} v${GAME_VERSION}<br>${tr('Музыкальная игра для компании друзей', 'A music party game for friends')}<br>
