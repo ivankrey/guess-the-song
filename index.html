@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="gts-version" content="1.4.8">
+<meta name="gts-version" content="1.4.9">
 <meta name="color-scheme" content="light dark">
 <title>Угадай песню</title>
 <style>html{background:#110f1f}</style>
@@ -91,6 +91,7 @@
   .setup-guide summary { cursor:pointer; color:var(--c-text); font-weight:800; }
   .setup-guide ol { margin:10px 0 10px 20px; color:var(--c-text2); line-height:1.5; }
   .setup-guide li + li { margin-top:4px; }
+  .setup-guide-options { margin:0 0 10px; color:var(--c-muted); line-height:1.45; }
   .theme-select { max-width:62%; padding:8px; border:1px solid var(--c-border); border-radius:8px; background:var(--c-surface); color:var(--c-text); font:inherit; }
   .settings-action { display:block; box-sizing:border-box; margin-top:10px; background:var(--c-surface); color:var(--c-text2); border:1px solid var(--c-border); font-size:14px; text-align:center; text-decoration:none; }
   @media (max-width:380px) { .setting-row.settings-duration { flex-direction:column; align-items:flex-start; gap:8px; } }
@@ -1547,8 +1548,11 @@ function renderSetup(app) {
       <ol>
         <li>${tr('Введите своё имя, выберите хотя бы одну песню и нажмите «Сохранить».', 'Enter your name, select at least one song, and tap Save.')}</li>
         <li>${tr('Передайте телефон дальше. Когда наберётся трое, нажмите «Начать игру».', 'Pass the phone around. With three players ready, tap Start game.')}</li>
-        <li>${tr('Слушайте отрывки и угадывайте, кто выбрал каждую песню.', 'Listen to the clips and guess who picked each song.')}</li>
+        <li>${settings.guessSongName
+          ? tr('Послушайте отрывок. Укажите, кто загадал песню, и выберите из списка вариант с её названием и исполнителем.', 'Listen to the clip. Choose who picked the song, then select its title and artist from the list.')
+          : tr('Послушайте отрывок и угадайте, кто загадал песню.', 'Listen to the clip and guess who picked the song.')}</li>
       </ol>
+      <p class="setup-guide-options">${tr('В настройках можно выбрать режим, число песен на игрока, длину и скорость отрывка, включить реверс или одно прослушивание.', 'In Settings, choose the game mode, songs per player, clip length and playback speed, or turn on reverse playback or one play per round.')}</p>
       <button type="button" id="closeGuide" class="setup-action">${tr('Понятно', 'Got it')}</button>
     </details>
 
