@@ -93,6 +93,7 @@
   .setup-guide li + li { margin-top:4px; }
   .theme-select { max-width:62%; padding:8px; border:1px solid var(--c-border); border-radius:8px; background:var(--c-surface); color:var(--c-text); font:inherit; }
   .settings-action { display:block; box-sizing:border-box; margin-top:10px; background:var(--c-surface); color:var(--c-text2); border:1px solid var(--c-border); font-size:14px; text-align:center; text-decoration:none; }
+  @media (max-width:380px) { .setting-row.settings-duration { flex-direction:column; align-items:flex-start; gap:8px; } }
   .setup-player-name { background:none; border:0; font:inherit; cursor:pointer; text-align:left; overflow-wrap:anywhere; }
   #startHint:not(:empty) { background:var(--c-surface3); border:1px solid var(--c-border); border-radius:10px; padding:9px 12px; color:var(--c-text); }
   #startHint:empty { margin:0; }
@@ -1544,9 +1545,9 @@ function renderSetup(app) {
     <details id="setupGuide" class="panel setup-guide" ${setupGuideOpen ? 'open' : ''}>
       <summary>${tr('Как играть', 'How to play')}</summary>
       <ol>
-        <li>${tr('Введите имя участника, найдите хотя бы одну песню и нажмите «Выбрать». Затем нажмите «Сохранить».', 'Enter a player name, find at least one song, and tap Select. Then tap Save.')}</li>
-        <li>${tr('Передайте телефон следующему участнику. Когда в списке будет трое или больше, нажмите «Начать игру».', 'Pass the phone to the next player. When at least three players are ready, tap Start game.')}</li>
-        <li>${tr('Слушайте отрывки по очереди и угадывайте, кто выбрал песню. В конце сравните очки.', 'Take turns listening to the clips and guess who picked each song. Compare scores at the end.')}</li>
+        <li>${tr('Введите своё имя, выберите хотя бы одну песню и нажмите «Сохранить».', 'Enter your name, select at least one song, and tap Save.')}</li>
+        <li>${tr('Передайте телефон дальше. Когда наберётся трое, нажмите «Начать игру».', 'Pass the phone around. With three players ready, tap Start game.')}</li>
+        <li>${tr('Слушайте отрывки и угадывайте, кто выбрал каждую песню.', 'Listen to the clips and guess who picked each song.')}</li>
       </ol>
       <button type="button" id="closeGuide" class="setup-action">${tr('Понятно', 'Got it')}</button>
     </details>
@@ -2466,7 +2467,7 @@ function renderSettings(app) {
 
   // Preview duration
   const durRow = document.createElement('div');
-  durRow.className = 'setting-row';
+  durRow.className = 'setting-row settings-duration';
   const durations = [5, 10, 15, 30];
   durRow.innerHTML = `
     <div>
